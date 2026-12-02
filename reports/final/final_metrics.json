@@ -1,0 +1,16 @@
+{
+  "model": "Blend: LightGBM + 28-day average",
+  "test_window": [
+    "2016-04-25",
+    "2016-05-22"
+  ],
+  "wrmsse": 0.8546,
+  "backtest_wrmsse": 0.8826,
+  "wrmsse_improvement_vs_ma28": 0.0393,
+  "total_daily_mape_pct": 8.3,
+  "ma28_total_daily_mape_pct": 11.58,
+  "bias_pct": -7.02,
+  "mae_units": 1.355,
+  "actual_units": 832488,
+  "forecast_units": 774080
+}

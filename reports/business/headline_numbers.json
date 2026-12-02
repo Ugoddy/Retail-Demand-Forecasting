@@ -1,0 +1,18 @@
+{
+  "fill_rate_final_pct": 94.56,
+  "fill_rate_ma28_pct": 93.73,
+  "lost_sales_final_usd": 127554,
+  "lost_sales_ma28_usd": 144004,
+  "lost_sales_reduction_pct": 11.4,
+  "stockout_days_final_pct": 2.39,
+  "stockout_days_ma28_pct": 3.01,
+  "avg_stock_final_usd": 579541,
+  "avg_stock_ma28_usd": 573167,
+  "stock_saving_at_equal_service_pct": 6.1,
+  "calibration_factor": 1.056,
+  "twice_weekly_fill_rate_pct": 94.69,
+  "twice_weekly_lost_sales_usd": 124113,
+  "twice_weekly_avg_stock_usd": 351118,
+  "twice_weekly_stock_change_pct": -39.4,
+  "twice_weekly_lost_sales_change_pct": -2.7
+}

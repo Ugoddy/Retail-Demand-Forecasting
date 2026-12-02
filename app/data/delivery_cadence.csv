@@ -1,0 +1,5 @@
+Method,Deliveries,Fill rate %,Stockout item-days %,Lost sales $,Avg stock on hand $
+"Final model, bias-calibrated",Weekly (Mon),94.55764,2.390148126056268,127554.07,579540.7
+"Final model, bias-calibrated",Twice weekly (Mon + Thu),94.68557,2.6448951187990852,124113.46,351118.3
+Moving average (28 days),Weekly (Mon),93.72568,3.0075057162739833,144003.88,573166.9
+Moving average (28 days),Twice weekly (Mon + Thu),93.99078,3.088527686648772,137537.67,348129.28

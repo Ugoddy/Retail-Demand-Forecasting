@@ -1,0 +1,15 @@
+# Raw and processed competition data (Kaggle rules: no redistribution)
+data/raw/
+data/processed/
+*.zip
+
+# Item-level outputs that contain actual sales or are large
+reports/final/test_forecasts.parquet
+reports/backtest/**/*.parquet
+
+# Python / Jupyter / OS
+__pycache__/
+.ipynb_checkpoints/
+.pytest_cache/
+.venv/
+.DS_Store

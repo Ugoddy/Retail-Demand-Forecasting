@@ -1,0 +1,12 @@
+.git
+.github
+data
+notebooks
+reports
+models
+tests
+deploy
+**/__pycache__
+**/.ipynb_checkpoints
+*.zip
+.DS_Store

@@ -1,0 +1,22 @@
+{
+  "selected_model": "LightGBM",
+  "wrmsse_mean": 0.915,
+  "best_baseline": "Moving average (28 days)",
+  "baseline_wrmsse_mean": 0.9152,
+  "improvement_vs_best_baseline": 0.0002,
+  "params": {
+    "objective": "tweedie",
+    "tweedie_variance_power": 1.1,
+    "n_estimators": 300,
+    "learning_rate": 0.08,
+    "num_leaves": 127,
+    "min_child_samples": 100,
+    "subsample": 0.8,
+    "subsample_freq": 1,
+    "colsample_bytree": 0.8,
+    "n_jobs": 4,
+    "random_state": 42,
+    "verbose": -1
+  },
+  "train_sample": 0.25
+}
