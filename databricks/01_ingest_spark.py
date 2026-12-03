@@ -25,18 +25,39 @@ print("Volume ready:", VOL)
 
 # COMMAND ----------
 
+import glob
+import hashlib
 import os
+import shutil
+import tarfile
 import zipfile
 
 NEEDED = ["calendar.csv", "sales_train_evaluation.csv", "sell_prices.csv"]
 zip_path = f"{VOL}/m5-forecasting-accuracy.zip"
+parts = sorted(glob.glob(f"{VOL}/m5_needed.tar.xz.part-*"))
+ARCHIVE_SHA256 = "73524fd1955b947463e41831346eacd4353c6915df95d453f1224aca89f9a3ed"
+
 if not all(os.path.exists(f"{VOL}/{f}") for f in NEEDED):
-    if not os.path.exists(zip_path):
+    if os.path.exists(zip_path):                       # option A: the Kaggle zip
+        with zipfile.ZipFile(zip_path) as z:
+            for f in NEEDED:
+                z.extract(f, VOL)
+    elif parts:                                        # option B: compressed archive uploaded in parts
+        local = "/tmp/m5_needed.tar.xz"
+        with open(local, "wb") as out:
+            for p in parts:
+                with open(p, "rb") as src:
+                    shutil.copyfileobj(src, out)
+        digest = hashlib.sha256(open(local, "rb").read()).hexdigest()
+        assert digest == ARCHIVE_SHA256, f"Archive checksum mismatch ({len(parts)} parts) - re-upload the parts"
+        with tarfile.open(local, "r:xz") as t:
+            for f in NEEDED:
+                t.extract(f, "/tmp/m5")
+                shutil.copy(f"/tmp/m5/{f}", f"{VOL}/{f}")
+        print(f"Rebuilt archive from {len(parts)} parts (checksum OK)")
+    else:
         raise FileNotFoundError(f"Upload m5-forecasting-accuracy.zip to {VOL} (Catalog > workspace > retail_forecasting > raw > Upload).")
-    with zipfile.ZipFile(zip_path) as z:
-        for f in NEEDED:
-            z.extract(f, VOL)
-            print("Extracted", f)
+    print("Extracted:", ", ".join(NEEDED))
 display(dbutils.fs.ls(VOL))
 
 # COMMAND ----------
