@@ -6,6 +6,7 @@
 ![Streamlit](https://img.shields.io/badge/App-Streamlit-ff4b4b)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ed)
 ![AWS](https://img.shields.io/badge/Deployed-AWS%20EC2-ff9900)
+![Databricks](https://img.shields.io/badge/Databricks-Spark%20%7C%20Delta%20%7C%20MLflow-ff3621)
 
 **Live dashboard:** http://51.20.31.235
 
@@ -30,6 +31,7 @@ Scored **once** on an untouched 28-day test window (25 April – 22 May 2016):
 - Beat the baseline in **every store, state, department and forecast week**.
 - Twice-weekly deliveries keep the same service level with **~39% less stock on hand**.
 - Backtest score (0.883) closely predicted the final test score (0.855): the validation set-up was reliable.
+- The full pipeline also runs on **Databricks**: Spark builds Delta tables, MLflow tracks the runs, the model is registered in Unity Catalog, and a weekly Job writes fresh forecasts.
 
 ---
 
@@ -155,16 +157,40 @@ Each method was used to replenish every item in every store for the test month. 
 
 ![Inventory simulator](reports/figures/app_inventory_simulator.png)
 
-## 6. Project structure
+## 6. Databricks pipeline
+
+The same model runs as a production-style pipeline on Databricks (Free Edition, serverless), using the shared code in `src/`. The notebooks are in `databricks/` and run from a Git folder linked to this repo.
+
+| Notebook | What it does | Output |
+|---|---|---|
+| `01_ingest_spark` | Loads the raw M5 CSVs into a Unity Catalog volume; Spark reshapes 30k wide sales columns to long format, joins the calendar and prices, and runs data-quality checks | Bronze, silver and gold **Delta tables** in `workspace.retail_forecasting`; row count matches the local pipeline exactly (12,005,815) |
+| `02_train_mlflow` | Builds the leakage-safe features, trains LightGBM, scores the final model and baselines on the test month, logs everything to **MLflow** | 4 MLflow runs; model registered in **Unity Catalog** as `foods_demand_forecaster` with alias `champion` |
+| `03_batch_forecast` | Loads the `champion` model and forecasts the next 28 days (23 May – 19 Jun 2016) from planned prices and the event calendar | `foods_forecast_item_daily` (402,360 rows = 14,370 item-stores × 28 days) and `foods_forecast_store_dept` |
+| `04_create_weekly_job` | Creates a Databricks **Job** with the Python SDK | `retail-demand-weekly-forecast` runs `03_batch_forecast` every Monday at 07:00 UK time |
+
+**Checks:**
+- Test WRMSSE on Databricks is **0.858**, against 0.855 locally and 0.890 for the moving average. The total-daily error is 6.6% and the bias is −1.8%.
+- The model reloaded from the registry reproduces the logged forecasts exactly.
+- A manual run of the scheduled Job succeeded in under 2 minutes.
+
+The model is wrapped as an MLflow `pyfunc` (`src/serving.py`), so the blend with the moving average and the bias calibration are stored with the model. Every consumer gets the same forecast.
+
+| MLflow runs | Unity Catalog model | Weekly Job |
+|---|---|---|
+| ![MLflow runs](reports/figures/databricks_mlflow_runs.jpg) | ![Model registry](reports/figures/databricks_model_registry.jpg) | ![Weekly job](reports/figures/databricks_weekly_job.jpg) |
+
+## 7. Project structure
 
 ```
 Retail-Demand-Forecasting/
 ├── app/                    Streamlit dashboard, aggregated data and chart assets
 ├── notebooks/              02–08: preparation → EDA → time series → features → models → evaluation → business
+├── databricks/             01–04: Spark ingest → MLflow training → batch forecast → weekly Job
 ├── src/
 │   ├── features.py         Leakage-safe feature engineering (direct 28-day setup)
 │   ├── evaluation.py       Backtesting, baselines and WRMSSE
 │   ├── inventory.py        Replenishment simulation
+│   ├── serving.py          MLflow pyfunc wrapper (blend + calibration)
 │   └── build_app_data.py   Builds the aggregated files the app uses
 ├── models/                 Final LightGBM model
 ├── reports/                Figures, backtest results, final test results, business tables
@@ -174,7 +200,7 @@ Retail-Demand-Forecasting/
 └── .github/workflows/ci.yml
 ```
 
-## 7. Reproduce
+## 8. Reproduce
 
 ```bash
 # 1. Install
@@ -205,9 +231,11 @@ git clone https://github.com/Ugoddy/Retail-Demand-Forecasting.git
 bash Retail-Demand-Forecasting/deploy/ec2_deploy.sh 80
 ```
 
+**Databricks:** create a Git folder from this repo, upload `calendar.csv`, `sales_train_evaluation.csv` and `sell_prices.csv` (or the zip) to the volume `/Volumes/workspace/retail_forecasting/raw`, then run `databricks/01` → `04` in order.
+
 **CI:** every push runs the tests, builds the Docker image and checks the app's health endpoint.
 
-## 8. Limitations and next steps
+## 9. Limitations and next steps
 
 - **Sales ≠ demand.** Recorded sales are zero when an item is out of stock, so true demand is understated.
 - **Remaining under-forecast on peaks.** Bias calibration (learned on backtests only) reduced test bias from −7.0% to −1.8%, but weekend peaks are still slightly low.
@@ -217,7 +245,7 @@ bash Retail-Demand-Forecasting/deploy/ec2_deploy.sh 80
 
 ## Tech stack
 
-Python · pandas · NumPy · statsmodels · scikit-learn · LightGBM · XGBoost · Matplotlib · Plotly · Streamlit · pytest · Docker · GitHub Actions · AWS EC2
+Python · pandas · NumPy · statsmodels · scikit-learn · LightGBM · XGBoost · Matplotlib · Plotly · Streamlit · pytest · Docker · GitHub Actions · AWS EC2 · Databricks (PySpark, Delta Lake, MLflow, Unity Catalog, Jobs)
 
 ## Author
 
